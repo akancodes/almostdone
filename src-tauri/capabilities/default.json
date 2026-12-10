@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The windows may listen for almostdone's progress events. almostdone's own commands need no permission, and nothing else is allowed.",
+  "windows": ["main", "mini"],
+  "permissions": ["core:event:default"]
+}

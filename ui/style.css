@@ -1,0 +1,1147 @@
+/* almostdone's window in the madeat3am.dev look (theme.css: warm greys, Geist): monochrome, 1.5px ink edges,
+   hard offset shadows, small radii. One loud thing, the card filling up: a moving hatch while bytes arrive,
+   dashed while it waits, solid ink once it's done. State is shown by fill, edge and weight, never by colour. */
+
+:root {
+  --bg: var(--ground);
+  --surface: var(--screen);
+  --line: var(--rule);
+  --lane: var(--fill);
+  --muted: var(--ink-3);
+  --soft: var(--ink-2);
+  --action: var(--solid);
+  --on-action: var(--on-solid);
+  --sans: var(--display);
+  --edge: var(--ink);
+  --bw: 1.5px;
+  --drop: var(--ink);
+  --hatch: rgba(43, 42, 40, 0.13);
+  --backdrop: rgba(43, 42, 40, 0.22);
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --danger: var(--ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --drop: #4a4845;
+    --hatch: rgba(216, 214, 210, 0.14);
+    --backdrop: rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  --drop: #4a4845;
+  --hatch: rgba(216, 214, 210, 0.14);
+  --backdrop: rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The link field */
+
+.bar {
+  display: flex;
+  gap: 8px;
+  padding: 16px 16px 10px;
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+
+
+.field-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.field:focus-within {
+  box-shadow: 3px 3px 0 var(--drop);
+}
+
+.field:focus-within .field-icon {
+  color: var(--ink);
+}
+
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: 15px var(--sans);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.field input::placeholder {
+  color: var(--muted);
+}
+
+/* The field itself shows the focus. */
+.field input:focus-visible {
+  outline: none;
+}
+
+/* A link that came from the clipboard, waiting for Enter. */
+.tag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: var(--bw) solid var(--edge);
+  border-radius: 5px;
+  color: var(--ink);
+  font: 600 11px var(--mono);
+  white-space: nowrap;
+}
+
+.tag[hidden] {
+  display: none;
+}
+
+.primary {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 20px;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-s);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--drop);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+.primary:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--drop);
+}
+
+.problem {
+  margin: -2px 16px 8px;
+  color: var(--ink);
+  font: 600 13px var(--mono);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.bar.shake {
+  animation: shake 0.3s;
+}
+
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* The list: one card per download, filling from the left. */
+
+.list {
+  --gap: 12px;
+  flex: 1;
+  display: grid;
+  /* A new column once each can be 420 px, three at most; cards stretch to fill. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(420px, calc((100% - 2 * var(--gap)) / 3))), 1fr));
+  grid-auto-rows: max-content;
+  /* Closed cards are all one height; an open one grows alone. */
+  align-items: start;
+  align-content: start;
+  gap: var(--gap);
+  overflow-y: auto;
+  padding: 4px 20px 14px 16px;
+}
+
+.list:empty {
+  display: none;
+}
+
+.card {
+  --tint: var(--hatch);
+  --accent: var(--solid);
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "badge text side"
+    "details details details";
+  align-items: center;
+  column-gap: 14px;
+  min-height: 76px;
+  padding: 14px 16px 14px 14px;
+  overflow: hidden;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--drop);
+}
+
+.card:hover {
+  box-shadow: 6px 6px 0 var(--drop);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+
+/* Behind everything: the card filling from the left. */
+.card > .fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: repeating-linear-gradient(-45deg, var(--tint) 0 7px, transparent 7px 14px);
+  background-size: 20px 20px;
+  transition: width 0.5s linear, opacity 0.4s ease;
+}
+
+.card > :not(.fill) {
+  position: relative;
+}
+
+/* The leading edge, and the hatch moving while bytes arrive. */
+.card:not(.unknown) > .fill {
+  border-right: var(--bw) solid var(--edge);
+}
+
+.card[data-status="downloading"] > .fill {
+  animation: hatch 1s linear infinite;
+}
+
+@keyframes hatch {
+  to { background-position: 20px 0; }
+}
+
+.card[data-status="queued"] {
+  --accent: var(--muted);
+  border-style: dashed;
+  box-shadow: none;
+  background: transparent;
+}
+
+.card[data-status="queued"] > .fill {
+  background: var(--lane);
+  border-right-style: dashed;
+}
+
+.card[data-status="paused"] {
+  box-shadow: none;
+}
+
+.card[data-status="paused"] > .fill {
+  background: var(--lane);
+}
+
+.card[data-status="failed"] {
+  --accent: transparent;
+}
+
+.card[data-status="failed"] > .fill {
+  background: var(--lane);
+}
+
+.card[data-status="done"] {
+  --accent: var(--on-solid);
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+/* The server didn't say how big the file is: the hatch runs across the whole card. */
+.card.unknown[data-status="downloading"] > .fill {
+  width: 100% !important;
+}
+
+.badge {
+  grid-area: badge;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-solid);
+  font: 800 11px var(--mono);
+  letter-spacing: 0.01em;
+}
+
+.card[data-status="queued"] .badge,
+.card[data-status="paused"] .badge {
+  background: transparent;
+  color: var(--soft);
+  border: var(--bw) dashed var(--soft);
+}
+
+.card[data-status="failed"] .badge {
+  color: var(--ink);
+  border: var(--bw) solid var(--edge);
+  font: 800 20px var(--sans);
+}
+
+.card[data-status="done"] .badge {
+  color: var(--solid);
+}
+
+.text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.words {
+  height: 20px;
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--soft);
+  font: 12px/20px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.words span + span {
+  margin-left: 14px;
+}
+
+.card[data-status="done"] .words {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.words.error {
+  color: var(--ink);
+  font-weight: 700;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* The percentage and the buttons share one place: the buttons take it on hover or focus. */
+.side {
+  grid-area: side;
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  min-width: 72px;
+}
+
+.percent,
+.actions {
+  grid-area: 1 / 1;
+  transition: opacity 0.15s ease;
+}
+
+/* Hidden, the percentage still sits above the buttons (its opacity makes a layer of its own): it never takes
+   the pointer, so a click meant for a button reaches it, and a click elsewhere still opens the card. */
+.percent {
+  pointer-events: none;
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.card[data-status="queued"] .percent,
+.card[data-status="paused"] .percent,
+.card[data-status="failed"] .percent {
+  color: var(--muted);
+}
+
+.percent svg {
+  width: 30px;
+  height: 30px;
+  color: currentColor;
+  stroke-width: 3;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.card:hover .actions,
+.card:focus-within .actions {
+  opacity: 1;
+  visibility: visible;
+}
+
+.card:hover .percent,
+.card:focus-within .percent {
+  opacity: 0;
+}
+
+.round {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.round:hover {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.round svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.9;
+}
+
+.card[data-status="done"] .round {
+  border-color: var(--on-solid);
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.card[data-status="done"] .round:hover {
+  background: var(--on-solid);
+  color: var(--solid);
+}
+
+.round.remove.confirm {
+  width: auto;
+  padding: 0 12px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* The details: a click on the card opens them. */
+.details {
+  grid-area: details;
+  display: none;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.card.open .details {
+  display: block;
+}
+
+.strip {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border: var(--bw) solid currentColor;
+  border-radius: 3px;
+}
+
+.part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  border-right: var(--bw) solid currentColor;
+}
+
+.part:last-child {
+  border-right-width: 0;
+}
+
+.part-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: currentColor;
+  transition: width 0.5s linear;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 8px;
+  color: inherit;
+  opacity: 0.8;
+  font: 12px/1.5 var(--mono);
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+}
+
+.facts span {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Nothing on the list yet */
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 24px 32px;
+  text-align: center;
+}
+
+.empty h1 {
+  margin: 18px 0 0;
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.empty p {
+  max-width: 400px;
+  margin: 0;
+  color: var(--soft);
+}
+
+.keys {
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: var(--bw) solid var(--ink-3);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 11.5px var(--mono);
+}
+
+/* A card filling up, then done, again and again: what almostdone does, without words. */
+.demo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(360px, 78vw);
+  height: 64px;
+  padding: 0 14px;
+  overflow: hidden;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--drop);
+}
+
+.demo > span {
+  position: relative;
+}
+
+.demo .demo-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-right: var(--bw) solid var(--edge);
+  background: repeating-linear-gradient(-45deg, var(--hatch) 0 7px, transparent 7px 14px);
+  background-size: 20px 20px;
+  animation: demo-fill 4.2s ease-in-out infinite, hatch 1s linear infinite;
+}
+
+.demo-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--solid);
+  color: var(--on-solid);
+  font: 800 10px var(--mono);
+}
+
+.demo-lines {
+  flex: 1;
+  display: grid;
+  gap: 7px;
+}
+
+.demo-lines span {
+  height: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.demo-lines span + span {
+  width: 55%;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+
+/* A tick once it's done. Opacity, not content: WebKit doesn't animate content. */
+.demo-percent::before {
+  content: "\2713";
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 900;
+  opacity: 0;
+  animation: demo-done 4.2s ease-in-out infinite;
+}
+
+@keyframes demo-fill {
+  0% { width: 0; }
+  70%, 92% { width: 100%; opacity: 1; }
+  100% { width: 100%; opacity: 0; }
+}
+
+@keyframes demo-done {
+  0%, 72% { opacity: 0; }
+  78%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* The status line */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 14px 0 18px;
+  border-top: var(--bw) solid var(--edge);
+  background: var(--surface);
+  color: var(--soft);
+  font: 12px var(--mono);
+}
+
+.summary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.quiet,
+.link {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.quiet:hover,
+.link:hover {
+  color: var(--ink);
+}
+
+.link {
+  padding: 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  color: var(--ink);
+  text-decoration-color: var(--ink);
+}
+
+/* The footer's round buttons: pause or resume all, and the menu. */
+.status .round {
+  width: 36px;
+  height: 36px;
+  background: var(--bg);
+}
+
+
+.status .round[hidden] {
+  display: none;
+}
+
+.more svg {
+  stroke-width: 3;
+}
+
+/* Something will happen once everything is done: a dot on the menu's button. */
+.more.armed {
+  position: relative;
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.more.armed::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.pill {
+  padding: 3px 8px;
+  border: var(--bw) solid var(--edge);
+  border-radius: 5px;
+  background: var(--action);
+  color: var(--on-action);
+  font: 700 12px var(--mono);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.icon:hover {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Settings */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--backdrop);
+  animation: fade 0.15s ease;
+}
+
+.sheet[hidden],
+.drop[hidden],
+.empty[hidden],
+.problem[hidden] {
+  display: none;
+}
+
+.sheet-card {
+  width: min(440px, 100%);
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 14px 20px 14px;
+  border: var(--bw) solid var(--edge);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 8px 8px 0 var(--drop);
+}
+
+.sheet-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.sheet-card h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.sheet-card section {
+  padding: 5px 0;
+}
+
+.sheet-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A long path is cut at its start, so the folder's own name stays in view.
+   The text sits in a <bdi>, which keeps its slashes where they belong. */
+.path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  padding: 6px 10px;
+  border: var(--bw) dashed var(--ink-3);
+  border-radius: 7px;
+  color: var(--soft);
+  font: 12px var(--mono);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.folder button {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: var(--bw) solid var(--edge);
+  border-radius: 7px;
+  background: transparent;
+  font-weight: 700;
+}
+
+.folder button:hover {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.segmented {
+  display: flex;
+  overflow: hidden;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-s);
+}
+
+.segmented button {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  border-left: var(--bw) solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  color: var(--soft);
+  font: 500 13px var(--mono);
+}
+
+.segmented button:first-child {
+  border-left: 0;
+}
+
+.segmented button:hover {
+  color: var(--ink);
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 700;
+}
+
+.segmented.small button {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* The minute before the computer sleeps or shuts down */
+
+.countdown {
+  width: min(360px, 100%);
+  padding: 26px 24px 20px;
+  text-align: center;
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 14px;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+
+.ring-lane {
+  stroke: var(--lane);
+}
+
+.ring-left {
+  stroke: var(--ink);
+  transition: stroke-dashoffset 1s linear;
+}
+
+.ring span {
+  font: 800 36px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.countdown h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.countdown p {
+  margin: 6px 0 20px;
+  color: var(--soft);
+}
+
+.countdown-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.countdown-actions button {
+  flex: 1;
+}
+
+.secondary {
+  height: 44px;
+  padding: 0 16px;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-s);
+  background: transparent;
+  font-weight: 700;
+}
+
+.secondary:hover {
+  background: var(--lane);
+}
+
+.hint {
+  margin: 6px 0 0;
+  color: var(--soft);
+  font-size: 12.5px;
+}
+
+.sheet-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 12px;
+  border-top: var(--bw) solid var(--edge);
+  color: var(--soft);
+  font: 12px var(--mono);
+}
+
+/* A download's menu, and what happens once everything is done */
+
+.menu {
+  position: fixed;
+  z-index: 2;
+  min-width: 200px;
+  padding: 6px;
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--drop);
+  animation: fade 0.1s ease;
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.menu:focus {
+  outline: none;
+}
+
+.menu-title {
+  padding: 5px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu-line {
+  height: var(--bw);
+  margin: 4px 6px;
+  background: var(--edge);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.menu-keys {
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 0 0 24px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 12px var(--sans);
+}
+
+/* The choices make room for their mark, ticked or not. */
+.menu-item[role="menuitemradio"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 10px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+
+.menu-item:hover::before,
+.menu-item:focus-visible::before,
+.menu-item:hover .menu-keys,
+.menu-item:focus-visible .menu-keys {
+  border-color: currentColor;
+  color: inherit;
+}
+
+.menu-item[aria-checked="true"]::before {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+/* A link dragged over the window */
+
+.drop {
+  position: fixed;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--edge);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lane) 88%, transparent);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid var(--bg);
+  border-radius: 10px;
+  background: var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .demo .demo-fill {
+    width: 60%;
+  }
+}
