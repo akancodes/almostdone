@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use almostdone_engine::{client, CancellationToken, Limiter, Outcome, State, Transfer};
 use axum::body::{Body, Bytes};
 use axum::extract::{Path as UrlPath, State as Shared};
 use axum::http::{header, HeaderMap};
@@ -14,7 +15,6 @@ use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
 use futures_util::stream;
-use almostdone_engine::{client, CancellationToken, Limiter, Outcome, State, Transfer};
 
 #[derive(Clone)]
 struct Server {
@@ -618,7 +618,9 @@ async fn follows_a_new_speed_limit_at_once() {
     let started = Instant::now();
     let task = {
         let (transfer, limiter) = (transfer.clone(), limiter.clone());
-        tokio::spawn(async move { transfer.run(&client("almostdone-tests"), 4, &limiter, &CancellationToken::new()).await })
+        tokio::spawn(
+            async move { transfer.run(&client("almostdone-tests"), 4, &limiter, &CancellationToken::new()).await },
+        )
     };
     until(|| transfer.progress().received > 0).await;
     tokio::time::sleep(Duration::from_millis(500)).await;
